@@ -1,9 +1,10 @@
-from core.graph_engine.city_graph import CityGraph
-
-from agents.criminal.criminal_agent import CriminalAgent
-
+from core.simulation_kernel.simulator import Simulator
+from core.graph_engine.territory_control import TerritoryControl
 from analytics.centrality_analysis import CentralityAnalyzer
-
+from analytics.collapse_analysis import CollapseAnalyzer
+from analytics.community_detection import CommunityDetector
+from analytics.influence_propagation import InfluencePropagator
+from economics.black_market import BlackMarket
 from visualization.graph_visualizer import GraphVisualizer
 
 
@@ -11,33 +12,34 @@ def main():
 
     print("\n===== UNDERWORLD_OS INITIALIZING =====\n")
 
-    city_system = CityGraph()
+    sim = Simulator(num_criminals=5, num_police=2, ticks=5)
+    sim.setup()
+    sim.run()
+    sim.report()
 
-    city_system.generate_city()
+    graph = sim.get_graph()
 
-    graph = city_system.get_graph()
+    territory = TerritoryControl()
+    for agent in sim.criminal_agents:
+        territory.claim(agent.current_location, agent.name)
+    territory.display_map()
 
-    agents = []
-
-    for i in range(5):
-
-        agent = CriminalAgent(f"Syndicate_{i+1}")
-
-        agent.choose_location(graph)
-
-        agent.expand_influence()
-
-        agents.append(agent)
-
-    for agent in agents:
-
-        agent.display_status()
+    market = BlackMarket()
+    market.fluctuate_prices()
+    market.display_prices()
+    for agent in sim.criminal_agents:
+        market.trade(agent, "drugs", random.randint(1, 3))
 
     CentralityAnalyzer.analyze(graph)
+    CollapseAnalyzer.analyze(graph)
+    CommunityDetector.analyze(graph)
+
+    top_district = max(graph.nodes, key=lambda n: graph.nodes[n]["economic_value"])
+    InfluencePropagator.propagate(graph, top_district)
 
     GraphVisualizer.show(graph)
 
 
 if __name__ == "__main__":
-
+    import random
     main()
