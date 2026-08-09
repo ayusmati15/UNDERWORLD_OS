@@ -1,7 +1,9 @@
 from core.graph_engine.city_graph import CityGraph
+from core.graph_engine.territory_control import TerritoryControl
 from core.scheduler.event_scheduler import EventScheduler
 from agents.criminal.criminal_agent import CriminalAgent
 from agents.law_enforcement.police_agent import PoliceAgent
+from utils.debug_tools import StateTracker
 
 
 class Simulator:
@@ -13,7 +15,12 @@ class Simulator:
         self.graph = None
         self.criminal_agents = []
         self.police_agents = []
-        self.scheduler = EventScheduler()
+        self.territory_control = TerritoryControl()
+        self.state_tracker = StateTracker()
+        self.scheduler = EventScheduler(
+            territory_control=self.territory_control,
+            state_tracker=self.state_tracker,
+        )
 
     def setup(self):
         city = CityGraph()
@@ -25,6 +32,7 @@ class Simulator:
         ]
         for agent in self.criminal_agents:
             agent.choose_location(self.graph)
+            self.territory_control.claim(agent.current_location, agent.name)
 
         self.police_agents = [
             PoliceAgent(f"Unit_{i+1}") for i in range(self.num_police)
@@ -44,6 +52,8 @@ class Simulator:
         for cop in self.police_agents:
             cop.display_status()
         self.scheduler.print_log()
+        self.state_tracker.print_log()
+        self.territory_control.display_map()
 
     def get_graph(self):
         return self.graph
