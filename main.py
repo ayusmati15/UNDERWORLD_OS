@@ -1,11 +1,12 @@
+import random
 from core.simulation_kernel.simulator import Simulator
-from core.graph_engine.territory_control import TerritoryControl
 from analytics.centrality_analysis import CentralityAnalyzer
 from analytics.collapse_analysis import CollapseAnalyzer
 from analytics.community_detection import CommunityDetector
 from analytics.influence_propagation import InfluencePropagator
 from economics.black_market import BlackMarket
 from visualization.graph_visualizer import GraphVisualizer
+from utils.performance_analysis import PerformanceAnalyzer
 
 
 def main():
@@ -19,11 +20,6 @@ def main():
 
     graph = sim.get_graph()
 
-    territory = TerritoryControl()
-    for agent in sim.criminal_agents:
-        territory.claim(agent.current_location, agent.name)
-    territory.display_map()
-
     market = BlackMarket()
     market.fluctuate_prices()
     market.display_prices()
@@ -33,13 +29,15 @@ def main():
     CentralityAnalyzer.analyze(graph)
     CollapseAnalyzer.analyze(graph)
     CommunityDetector.analyze(graph)
+    InfluencePropagator.propagate_from_agents(graph, sim.criminal_agents)
 
-    top_district = max(graph.nodes, key=lambda n: graph.nodes[n]["economic_value"])
-    InfluencePropagator.propagate(graph, top_district)
+    PerformanceAnalyzer.benchmark_agent_scaling()
+    PerformanceAnalyzer.benchmark_tick_loop(
+        sim.scheduler, graph, sim.criminal_agents, sim.police_agents, ticks=5
+    )
 
     GraphVisualizer.show(graph)
 
 
 if __name__ == "__main__":
-    import random
     main()
